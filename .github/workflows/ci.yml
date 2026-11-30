@@ -114,6 +114,104 @@ jobs:
           uv run python -m credify_ml.evaluate --check
           uv run python -m credify_ml.evaluate > /dev/null
           uv run python -m credify_ml.fairness --check
+      - name: Hand the evaluated model to the E2E job
+        uses: actions/upload-artifact@v4
+        with:
+          name: credify-pd-model
+          path: ml/artefacts/credify-pd-1.0.0/
+          retention-days: 3
+
+  e2e:
+    name: End-to-end (Compose stack + Playwright)
+    runs-on: ubuntu-latest
+    needs: ml
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the evaluated model
+        uses: actions/download-artifact@v4
+        with:
+          name: credify-pd-model
+          path: ml/artefacts/credify-pd-1.0.0/
+      - name: Create .env from .env.example (as the README says) with throwaway secrets
+        run: |
+          db_password=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+          jwt_secret=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+          sed -e "s|<generate-a-local-db-password>|${db_password}|" \
+              -e "s|<db-password>|${db_password}|g" \
+              -e "s|<generate-a-random-48-byte-value>|${jwt_secret}|" \
+              .env.example > .env
+          echo "::add-mask::${db_password}"
+          echo "::add-mask::${jwt_secret}"
+          # Directories the containers mount; created here so this runner's user owns them.
+          mkdir -p .local ml/artefacts/registry && chmod 777 .local
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Load the synthetic demo data
+        run: docker compose run --rm seed --credentials-file /app/.local/e2e-credentials.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Register the model (it is activated by the Playwright global setup)
+        working-directory: ml
+        run: |
+          pip install uv==0.13.9
+          uv sync --frozen
+          set -a && . ../.env && set +a
+          uv run python -m credify_ml.register
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the web app's dependencies and Chromium
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Playwright journeys (Definition of Done)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8090
+          E2E_CREDENTIALS: ../.local/e2e-credentials.txt
+        run: npm run e2e
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail=200 api web
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
+  dependency-audit:
+    name: Dependency audit (pip-audit, npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv and pip-audit
+        run: pip install uv==0.13.9 pip-audit==2.10.1
+      - name: Audit the backend and ML locks
+        run: |
+          for project in backend ml; do
+            (cd "$project" && uv export --frozen --format requirements-txt --no-emit-project \
+              --no-emit-local --all-groups -o "/tmp/requirements-$project.txt")
+            echo "== $project"
+            pip-audit --disable-pip --require-hashes -r "/tmp/requirements-$project.txt"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit the web app's lock (high and critical fail the build)
+        working-directory: frontend
+        run: npm audit --audit-level=high
 
   secrets-scan:
     name: Secrets scan (gitleaks)
