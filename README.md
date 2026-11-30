@@ -16,7 +16,8 @@
 | 6 | Synthetic dataset, shared feature builder, baseline / logistic regression / gradient boosting training | ✅ Implemented |
 | 7 | Evaluation, calibration, fairness, explanations, model registry, risk scoring API, model card | ✅ Implemented |
 | 8 | Web app: applicant portal, back-office workspace, risk and affordability views, loan servicing, portfolio and model reporting, admin screens | ✅ Implemented |
-| 9–10 | See [docs/ROADMAP.md](docs/ROADMAP.md) | Planned |
+| 9 | Threat-model review, rate limiting, security headers, dependency audit, Playwright end-to-end journeys in CI | ✅ Implemented |
+| 10 | See [docs/ROADMAP.md](docs/ROADMAP.md) | Planned |
 
 ## Documentation
 
@@ -26,6 +27,8 @@
 - [docs/ML_STRATEGY.md](docs/ML_STRATEGY.md) — synthetic data, feature policy, evaluation, fairness
 - [MODEL_CARD.md](MODEL_CARD.md) — what the experimental credit-risk model is, how it performs, its fairness and limits
 - [DATA_DICTIONARY.md](DATA_DICTIONARY.md) — every dataset field, feature source and excluded attribute
+- [SECURITY.md](SECURITY.md) — threat model, controls, dependency audit and accepted risks
+- [TESTING.md](TESTING.md) — every test suite, how to run it, and how the Definition of Done is covered
 - [docs/ROADMAP.md](docs/ROADMAP.md) — phases and Definition of Done
 
 ## Quick start (Docker)
@@ -121,6 +124,8 @@ npm run format:check && npx eslint . --max-warnings 0 && npm run typecheck
 ```bash
 npm test
 ```
+
+The end-to-end journeys (Playwright) run against a Compose stack; see [TESTING.md](TESTING.md) §4.
 
 After changing the API, regenerate the contract and the TypeScript types (CI fails if they are stale):
 

@@ -232,7 +232,7 @@ Concurrent transitions are prevented with **optimistic locking** (`version_id` c
 
 - **Password hashing:** Argon2id (`argon2-cffi`) with library-recommended parameters; rehash on login if parameters change.
 - **Tokens:** short-lived access JWT (15 min, HS256, `sub`, `role`, `exp`, `jti`) held in memory by the SPA; refresh token (opaque, 256-bit random, 7 days) in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`, **stored hashed** and **rotated** on every use. Reuse of a revoked refresh token revokes the whole token family.
-- **Login protection:** generic error messages, per-IP + per-account attempt throttling, audit of failures.
+- **Login protection:** generic error messages, per-client rate limiting and per-account lockout, audit of failures (SECURITY.md).
 - **CORS** restricted to the configured frontend origin. In practice the SPA is served on the API's origin (Vite proxy in development, nginx in Compose), so browsers make no cross-origin calls (§18).
 
 ---
@@ -429,3 +429,17 @@ Choices made while building applicants and applications, within the approved des
 | Accessibility | Visible labels for every control; hints and errors linked with `aria-describedby` and announced; focus moves to the first invalid field and, after navigation, to the page heading; skip link; Radix dialogs and tabs for keyboard support; statuses always in words as well as colour; every chart has a text alternative (table or `aria-label`). ESLint runs `jsx-a11y` (strict) and component tests run axe-core. |
 | Data views | Every data view goes through `QueryView`: a labelled loading state, an empty state that says what to do next, and an error state with a retry. |
 | Docker | `web` service (nginx, about 84 MB) on `127.0.0.1:${WEB_HOST_PORT:-8090}`. Full security headers and rate limiting remain Phase 9 work. |
+
+## 19. Phase 9 implementation decisions (2026-11-30)
+
+| Topic | Decision |
+|---|---|
+| Threat model | A STRIDE review of every trust boundary is recorded in SECURITY.md §3 with its mitigations and the residual risks accepted for an educational project (§6). |
+| Client address | Behind nginx every request used to look like it came from the proxy, so per-client controls could not work. Compose now gives the network a fixed subnet (`CREDIFY_SUBNET`, default `172.30.81`) and the web container a fixed address (`.10`); uvicorn's `--proxy-headers` trusts `X-Forwarded-For` only from that address (`FORWARDED_ALLOW_IPS`), and nginx replaces any client-supplied value. |
+| Rate limiting | In-process token buckets per client address (`app/core/rate_limit.py`): sign-in 10/min, registration 20/h, refresh 30/min, everything else under `/api/v1` 600/min; `429` problem with `Retry-After`. Credify runs one API process, so in-memory state is exact; several workers would need a shared store. The limiter can't be disabled in production. |
+| Request size | 1 MiB for request bodies in nginx and in the API (declared or streamed; `413` problem). |
+| Headers | API: the existing CSP/framing/sniffing/referrer/cache headers plus COOP, CORP and Permissions-Policy on every response (429 and 413 included), and HSTS in production. SPA: a strict CSP (`script-src 'self'`, no inline script; inline styles for Radix's scroll lock), framing, sniffing, referrer, COOP and Permissions-Policy via one nginx include. Zod runs in `jitless` mode so its eval probe doesn't trip the CSP. |
+| Containers | nginx moved to the unprivileged image (non-root, port 8080 inside the container). |
+| Analytics bound | `/analytics/portfolio` refuses periods longer than five years. |
+| Dependency audit | pip-audit (backend and ML locks, with hashes) and `npm audit` found nothing on 2026-11-30; a CI job repeats them on every push. |
+| End-to-end tests | Playwright (Chromium) in `frontend/e2e`, run against the Compose stack through nginx: one serial journey covers Definition-of-Done steps 1–10 and a second file covers sessions, role separation and headers. Every test fails on a CSP violation or console error; key pages are scanned with axe (WCAG 2.1 AA, contrast included). The CI `e2e` job builds the stack from `.env.example`, seeds it, registers the model evaluated by the `ml` job, and runs the suite. See TESTING.md. |
