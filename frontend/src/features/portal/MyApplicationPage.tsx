@@ -8,6 +8,7 @@ import type { ApplicantDecision, ApplicationDetail, LoanPurpose } from "@/api/ty
 import {
   useApplication,
   useApplicationLoan,
+  useApplicationBusy,
   useApplicationSchedule,
   useDecision,
   useProducts,
@@ -181,6 +182,7 @@ function ApplicationView({ application }: { application: ApplicationDetail }) {
   const submit = useTransition(application.id, "submit");
   const resume = useTransition(application.id, "resume-review");
   const withdraw = useTransition(application.id, "withdraw");
+  const busy = useApplicationBusy(application.id);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const actions = application.available_actions;
 
@@ -240,6 +242,7 @@ function ApplicationView({ application }: { application: ApplicationDetail }) {
                 <Button
                   onClick={() => submit.mutate({ version: application.version })}
                   loading={submit.isPending}
+                  disabled={busy}
                 >
                   Submit application
                 </Button>
@@ -248,12 +251,17 @@ function ApplicationView({ application }: { application: ApplicationDetail }) {
                 <Button
                   onClick={() => resume.mutate({ version: application.version })}
                   loading={resume.isPending}
+                  disabled={busy}
                 >
                   Send back for review
                 </Button>
               )}
               {can(actions, "WITHDRAW") && (
-                <Button variant="secondary" onClick={() => setConfirmWithdraw(true)}>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setConfirmWithdraw(true)}
+                >
                   Withdraw
                 </Button>
               )}

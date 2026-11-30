@@ -47,6 +47,50 @@ describe("WorkspacePage", () => {
     });
   }
 
+  it("holds other commands until an assignment (and its refresh) has finished", async () => {
+    let release: () => void = () => {};
+    let version = 3;
+    const server = mockApi({
+      "GET /api/v1/products": { items: [], total: 0 },
+      "GET /api/v1/applicants/applicant-1": { id: "applicant-1", first_name: "N", last_name: "P" },
+      "GET /api/v1/staff": [],
+      [`GET ${APP}/affordability-assessments`]: [],
+      [`GET ${APP}/risk-assessments`]: [],
+      [`GET ${APP}/notes`]: [],
+      [`GET ${APP}/information-requests`]: [],
+      [`GET ${APP}/documents`]: [],
+      [`GET ${APP}`]: () => ({
+        body: {
+          ...APPLICATION,
+          status: "PENDING_REVIEW",
+          assigned_officer_id: version > 3 ? "user-loan_officer" : null,
+          version,
+          available_actions: ["START_REVIEW"],
+        },
+      }),
+      [`POST ${APP}/assign`]: () =>
+        new Promise((resolve) => {
+          release = () => {
+            version = 4;
+            resolve({ body: {} });
+          };
+        }),
+      [`POST ${APP}/start-review`]: { body: {} },
+    });
+    const { user } = renderWithProviders(<WorkspacePage />, {
+      user: makeUser("LOAN_OFFICER"),
+      path: "/office/applications/:applicationId",
+      route: "/office/applications/app-1",
+    });
+    await user.click(await screen.findByRole("button", { name: "Assign to me" }));
+    expect(screen.getByRole("button", { name: "Start review" })).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start review" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Start review" }));
+    await waitFor(() => expect(server.calls("POST", `${APP}/start-review`)).toHaveLength(1));
+    expect(server.calls("POST", `${APP}/start-review`)[0]!.headers.get("If-Match")).toBe('"4"');
+  });
+
   it("shows the snapshot rail and moves between tabs with the keyboard", async () => {
     mocks();
     const { user, container } = renderWithProviders(<WorkspacePage />, {

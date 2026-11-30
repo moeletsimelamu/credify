@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { api, ApiError, type QueryValue } from "@/api/client";
 import type {
@@ -180,6 +186,9 @@ function useApplicationCommand<V, R = ApplicationDetail>(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
+    // One key for every command on this application, so screens can tell when one is in
+    // flight (see useApplicationBusy) and not send another with a stale version.
+    mutationKey: applicationKeys.one(id),
     mutationFn: run,
     onSuccess: async () => {
       await Promise.all([
@@ -188,6 +197,14 @@ function useApplicationCommand<V, R = ApplicationDetail>(
       ]);
     },
   });
+}
+
+/**
+ * True while any command on this application is running, including the refetch after it.
+ * Workflow buttons wait, so a second click can't go out with the version the first changed.
+ */
+export function useApplicationBusy(id: string): boolean {
+  return useIsMutating({ mutationKey: applicationKeys.one(id) }) > 0;
 }
 
 type Versioned = { version: number };

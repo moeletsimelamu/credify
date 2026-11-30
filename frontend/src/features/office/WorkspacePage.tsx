@@ -13,6 +13,7 @@ import {
   useAffordability,
   useApplication,
   useApplicationLoan,
+  useApplicationBusy,
   useAssign,
   useDisburse,
   useNotes,
@@ -152,6 +153,7 @@ function AssignControl({
 }) {
   const user = useCurrentUser();
   const assign = useAssign(application.id);
+  const busy = useApplicationBusy(application.id);
   const officers = staff.filter((member) => member.role === "LOAN_OFFICER");
   const [choice, setChoice] = useState("");
   if (user.role === "LOAN_OFFICER") {
@@ -160,6 +162,7 @@ function AssignControl({
       <Button
         variant="secondary"
         loading={assign.isPending}
+        disabled={busy}
         onClick={() => assign.mutate({ version: application.version, officerId: user.id })}
       >
         Assign to me
@@ -177,7 +180,7 @@ function AssignControl({
       />
       <Button
         variant="secondary"
-        disabled={!choice || choice === application.assigned_officer_id}
+        disabled={busy || !choice || choice === application.assigned_officer_id}
         loading={assign.isPending}
         onClick={() => assign.mutate({ version: application.version, officerId: choice })}
       >
@@ -382,6 +385,7 @@ function Workspace({ application }: { application: ApplicationDetail }) {
   const risk = useRiskAssessments(application.id);
   const loan = useApplicationLoan(application.id, application.status === "APPROVED");
   const startReview = useTransition(application.id, "start-review");
+  const busy = useApplicationBusy(application.id);
   const actions = application.available_actions;
   const [askForInfo, setAskForInfo] = useState(false);
 
@@ -421,6 +425,7 @@ function Workspace({ application }: { application: ApplicationDetail }) {
             {can(actions, "START_REVIEW") && (
               <Button
                 loading={startReview.isPending}
+                disabled={busy}
                 onClick={() => startReview.mutate({ version: application.version })}
               >
                 Start review
