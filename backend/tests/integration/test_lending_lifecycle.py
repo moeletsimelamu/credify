@@ -664,6 +664,13 @@ def test_loan_scoping_and_permissions(
     assert (
         client.get("/api/v1/analytics/portfolio", headers=borrower.party.headers).status_code == 403
     )
+    # One request can't ask for an unbounded period.
+    too_long = client.get(
+        "/api/v1/analytics/portfolio?date_from=2015-01-01&date_to=2026-11-18",
+        headers=analyst.headers,
+    )
+    assert too_long.status_code == 422
+    assert "at most" in too_long.json()["detail"]
 
 
 def test_settlement_quote_dates(client: TestClient, loan: dict[str, Any], officer: Party) -> None:

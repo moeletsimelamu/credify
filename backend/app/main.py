@@ -15,7 +15,8 @@ from app.core.config import Settings, get_settings
 from app.core.db import build_engine, build_session_factory
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
+from app.core.rate_limit import RateLimiter, RateLimitMiddleware, default_rules
 from app.modules.analytics.router import router as analytics_router
 from app.modules.applicants.router import router as applicants_router
 from app.modules.applications.router import router as applications_router
@@ -88,7 +89,20 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None) 
         ],
         expose_headers=["X-Request-ID"],
     )
-    app.add_middleware(RequestContextMiddleware)  # added last → outermost
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    if settings.rate_limit_enabled:
+        app.state.rate_limiter = RateLimiter(
+            default_rules(
+                login_per_minute=settings.rate_limit_login_per_minute,
+                register_per_hour=settings.rate_limit_register_per_hour,
+                refresh_per_minute=settings.rate_limit_refresh_per_minute,
+                api_per_minute=settings.rate_limit_api_per_minute,
+                prefix=API_PREFIX,
+            )
+        )
+        app.add_middleware(RateLimitMiddleware, limiter=app.state.rate_limiter)
+    # Added last → outermost, so every response (429 and 413 included) gets the headers.
+    app.add_middleware(RequestContextMiddleware, hsts=is_production)
 
     app.include_router(health.router)
     app.include_router(build_api_router(), prefix=API_PREFIX)

@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     log_json: bool = True
     login_max_attempts: int = Field(default=5, ge=1, le=20)
     login_lockout_minutes: int = Field(default=15, ge=1, le=1440)
+    # Per-client rate limits (SECURITY.md §4); one API process keeps the buckets in memory.
+    rate_limit_enabled: bool = True
+    rate_limit_login_per_minute: int = Field(default=10, ge=1)
+    rate_limit_register_per_hour: int = Field(default=20, ge=1)
+    rate_limit_refresh_per_minute: int = Field(default=30, ge=1)
+    rate_limit_api_per_minute: int = Field(default=600, ge=1)
+    # Largest request body accepted. Requests are small JSON documents (no file content).
+    max_request_bytes: int = Field(default=1_048_576, ge=1024, le=16_777_216)
     # Read-only directory holding registered model artefacts (docs/ML_STRATEGY.md §9). Unset:
     # no model can be loaded, and scoring attempts are recorded as FAILED.
     model_dir: Path | None = None
@@ -54,6 +62,8 @@ class Settings(BaseSettings):
     def _production_hardening(self) -> Settings:
         if self.environment == "production" and not self.cookie_secure:
             raise ValueError("cookie_secure must be true in production")
+        if self.environment == "production" and not self.rate_limit_enabled:
+            raise ValueError("rate limiting must stay enabled in production")
         return self
 
     @property

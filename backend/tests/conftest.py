@@ -88,6 +88,9 @@ def make_settings(**overrides: object) -> Settings:
         "cookie_secure": False,
         "log_json": False,
         "log_level": "WARNING",
+        # Integration tests sign in hundreds of times from one address; the limiter has its
+        # own tests (tests/integration/test_security.py) that switch it on.
+        "rate_limit_enabled": False,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)  # type: ignore[arg-type]

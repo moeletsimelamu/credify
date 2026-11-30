@@ -20,6 +20,8 @@ from app.modules.loans.engine.ledger import ArrearsBucket
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 DEFAULT_PERIOD_DAYS = 365
+# Bounds the work one request can ask for (SECURITY.md D3).
+MAX_PERIOD_DAYS = 5 * 366
 
 
 class BucketRead(BaseModel):
@@ -71,6 +73,8 @@ def get_portfolio(
     start = date_from or end - timedelta(days=DEFAULT_PERIOD_DAYS)
     if start > end:
         raise BusinessRuleError("date_from must not be after date_to")
+    if (end - start).days > MAX_PERIOD_DAYS:
+        raise BusinessRuleError(f"the period can be at most {MAX_PERIOD_DAYS} days")
     result = service.portfolio(session, date_from=start, date_to=end, today=today)
     return PortfolioRead(
         date_from=result.date_from,

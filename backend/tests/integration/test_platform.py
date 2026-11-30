@@ -95,7 +95,7 @@ def test_cors_allows_only_the_configured_origin(client: TestClient):
 
 
 def test_openapi_is_disabled_in_production(clean_db: Engine, clock: FixedClock):
-    settings = make_settings(environment="production", cookie_secure=True)
+    settings = make_settings(environment="production", cookie_secure=True, rate_limit_enabled=True)
     with TestClient(create_app(settings, clock=clock)) as prod:
         assert prod.get("/openapi.json").status_code == 404
         assert prod.get("/docs").status_code == 404

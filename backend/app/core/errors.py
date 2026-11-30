@@ -127,9 +127,12 @@ async def _validation_error_handler(request: Request, exc: Exception) -> JSONRes
 async def _http_error_handler(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, StarletteHTTPException):  # handlers are registered per type
         raise exc
-    code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 401: "AUTHENTICATION_FAILED"}.get(
-        exc.status_code, "HTTP_ERROR"
-    )
+    code = {
+        401: "AUTHENTICATION_FAILED",
+        404: "NOT_FOUND",
+        405: "METHOD_NOT_ALLOWED",
+        413: "PAYLOAD_TOO_LARGE",
+    }.get(exc.status_code, "HTTP_ERROR")
     return _problem(
         request,
         status=exc.status_code,
