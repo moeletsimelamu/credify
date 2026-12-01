@@ -148,7 +148,11 @@ jobs:
       - name: Start the stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Load the synthetic demo data
-        run: docker compose run --rm seed --credentials-file /app/.local/e2e-credentials.txt
+        run: |
+          docker compose run --rm seed --credentials-file /app/.local/e2e-credentials.txt
+          # The seed writes the file as the container's user with mode 600; keep the mode
+          # but give it to this runner's user so the tests can read it.
+          sudo chown "$(id -u):$(id -g)" .local/e2e-credentials.txt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
