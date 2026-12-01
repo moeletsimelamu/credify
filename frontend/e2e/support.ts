@@ -45,7 +45,13 @@ export async function signIn(
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  try {
+    await expect(page).not.toHaveURL(/\/login/);
+  } catch {
+    // Say why (wrong password, locked account, rate limit) instead of only "still on /login".
+    const messages = await page.getByRole("alert").allInnerTexts();
+    throw new Error(`Sign-in failed for ${who.email}: ${messages.join(" ") || "no message"}`);
+  }
 }
 
 export async function signOut(page: Page) {

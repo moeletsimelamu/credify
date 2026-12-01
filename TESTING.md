@@ -44,8 +44,10 @@ cd frontend && npm ci && npm test
 The journeys run against a real stack: nginx serving the built SPA, the API, PostgreSQL, the synthetic demo data and an active credit-risk model. Use a separate Compose project so your development data is untouched:
 
 ```bash
-export CREDIFY_SUBNET=172.30.82 API_HOST_PORT=8001 WEB_HOST_PORT=8091 POSTGRES_HOST_PORT=5434
+export CREDIFY_SUBNET=172.30.82 API_HOST_PORT=8001 WEB_HOST_PORT=8091 POSTGRES_HOST_PORT=5434 CREDIFY_RATE_LIMIT_LOGIN_PER_MINUTE=60
 ```
+
+The suite signs in about fifteen times a minute from one address, so the E2E stack raises the sign-in rate limit (default 10/min; the limiter stays on).
 
 ```bash
 docker compose -p credify-e2e up -d --build

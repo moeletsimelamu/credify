@@ -34,6 +34,8 @@ services:
       CREDIFY_CORS_ORIGINS: ${CREDIFY_CORS_ORIGINS:-http://localhost:5173}
       CREDIFY_COOKIE_SECURE: ${CREDIFY_COOKIE_SECURE:-false}
       CREDIFY_LOG_LEVEL: ${CREDIFY_LOG_LEVEL:-INFO}
+      # Sign-in attempts per client per minute (SECURITY.md §4); raised only for E2E stacks.
+      CREDIFY_RATE_LIMIT_LOGIN_PER_MINUTE: ${CREDIFY_RATE_LIMIT_LOGIN_PER_MINUTE:-10}
       # Registered model artefacts, mounted read-only (see ml/README.md to produce them).
       CREDIFY_MODEL_DIR: /models
     depends_on:

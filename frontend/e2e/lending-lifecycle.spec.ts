@@ -202,8 +202,10 @@ test("DoD 9 · the officer disburses the loan and records a repayment", async ({
   await openWorkspaceTab(page, "Loan & repayments");
   await page.getByRole("button", { name: "Open loan and disburse (simulated)" }).click();
   await page.getByRole("link", { name: "Open loan account" }).click();
-  loanAccount = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
-  expect(loanAccount).toMatch(/^LA-\d{6}$/);
+  // The loan page loads lazily; wait for its own heading, not the application's.
+  const heading = page.getByRole("heading", { level: 1, name: /^LA-\d{6}$/ });
+  await expect(heading).toBeVisible();
+  loanAccount = (await heading.innerText()).trim();
 
   await expect(page.getByText("prepayment", { exact: false })).toBeVisible();
   await page.getByLabel("Amount").fill("1000.00");

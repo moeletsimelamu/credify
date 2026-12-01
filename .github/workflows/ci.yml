@@ -141,6 +141,8 @@ jobs:
               -e "s|<db-password>|${db_password}|g" \
               -e "s|<generate-a-random-48-byte-value>|${jwt_secret}|" \
               .env.example > .env
+          # Retries sign in many times from one address; keep the limiter on but roomier.
+          echo "CREDIFY_RATE_LIMIT_LOGIN_PER_MINUTE=60" >> .env
           echo "::add-mask::${db_password}"
           echo "::add-mask::${jwt_secret}"
           # Directories the containers mount; created here so this runner's user owns them.
