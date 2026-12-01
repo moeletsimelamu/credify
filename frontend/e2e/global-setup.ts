@@ -8,6 +8,19 @@ import { account } from "./support";
  * exactly as the Risk models page does.
  */
 export default async function globalSetup(config: FullConfig) {
+  try {
+    await prepare(config);
+  } catch (error) {
+    // Surface the reason as a GitHub annotation; job logs need repository admin rights.
+    if (process.env.CI) {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`::error title=E2E global setup::${message.replace(/\s+/g, " ")}\n`);
+    }
+    throw error;
+  }
+}
+
+async function prepare(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL ?? "http://127.0.0.1:8090";
   const api = await request.newContext({ baseURL });
   try {
