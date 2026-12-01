@@ -89,6 +89,8 @@ The Playwright suite fails on any CSP violation or console error, so a header ch
 
 CI repeats these checks on every push (`dependency-audit` job): any known vulnerability in the Python locks, or a high or critical one in npm, fails the build.
 
+The gate has already been used: later on 2026-12-01 it failed on a newly published critical advisory for `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m, command injection on Windows when spawning batch files), a development-only dependency of ESLint that never ships in the app. `npm audit fix` moved the lock file to 7.1.2 within the allowed range.
+
 ## 6. Residual risks (accepted for an educational project)
 
 | # | Risk | Why accepted / what production would need |
