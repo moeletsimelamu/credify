@@ -88,7 +88,7 @@ Every test also fails on a Content-Security-Policy violation, an uncaught page e
 | 9. Track simulated repayments | DoD 9 (disburse, record a payment, allocation and recast visible to staff and applicant) | allocation and ledger tests |
 | 10. View portfolio analytics | DoD 10 (KPIs, arrears, monthly trend) | analytics integration tests |
 | 11. Run automated tests | CI runs every suite on every push, the E2E job included | — |
-| 12. Follow documented setup instructions | The CI E2E job builds the stack from `.env.example` and README commands | Reviewed again in Phase 10 |
+| 12. Follow documented setup instructions | The CI E2E job builds the stack from `.env.example` and README commands | Phase 10: the README was followed in a fresh clone and every suite passed there (ARCHITECTURE.md §20) |
 
 `access-control.spec.ts` adds the security journeys: redirects for signed-out visitors, session restore and sign-out, applicants kept out of the back office, role-limited navigation backed by API refusals, and the security headers on pages and API responses.
 

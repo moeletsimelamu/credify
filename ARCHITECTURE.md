@@ -444,3 +444,16 @@ Choices made while building applicants and applications, within the approved des
 | Analytics bound | `/analytics/portfolio` refuses periods longer than five years. |
 | Dependency audit | pip-audit (backend and ML locks, with hashes) and `npm audit` found nothing on 2026-11-30; a CI job repeats them on every push. |
 | End-to-end tests | Playwright (Chromium) in `frontend/e2e`, run against the Compose stack through nginx: one serial journey covers Definition-of-Done steps 1–10 and a second file covers sessions, role separation and headers. Every test fails on a CSP violation or console error; key pages are scanned with axe (WCAG 2.1 AA, contrast included). The CI `e2e` job builds the stack from `.env.example`, seeds it, registers the model evaluated by the `ml` job, and runs the suite. See TESTING.md. |
+
+## 20. Phase 10 review (2026-12-02)
+
+| Topic | Finding or decision |
+|---|---|
+| Access review | From the OpenAPI document, only sign-in, registration, refresh, sign-out and the two health probes are public; every other operation requires a bearer token and a server-side permission. |
+| Code review | No TODOs, debug output or unjustified lint/type suppressions remain; the one broad `except` is the documented rule that a model failure never blocks review. |
+| Unused permission | `risk:annotate` was designed in Phase 1 but never used by an endpoint. Removed; annotations would come back with their endpoint. |
+| CI | GitHub Actions moved to their first Node 24 majors (Node 20 is deprecated for actions). |
+| Fresh-clone walkthrough | The README was followed step by step in a new clone (only the host ports, subnet and Compose project name changed, because the owner's own stack was running): the stack built and became healthy in about three minutes, the model was generated, evaluated, registered and activated through the UI, the demo data loaded, and then 635 backend, 21 ML, 84 web and 14 end-to-end tests passed from the clone (22 ML tests with the UTF-8 fix below and its test). |
+| Found by the walkthrough | On Windows, `credify_ml.evaluate` wrote the model and reports and then failed printing the report (the ANSI code page can't encode "−"); every ML command now writes UTF-8. Running a second copy of the stack reuses the first one's containers because the Compose file names the project; DEPLOYMENT.md §6 now explains `-p`. |
+| Documentation | README rewritten for a new reviewer (roles, quick start, tour, tests, layout, limits); DEPLOYMENT.md added (local Compose only); a scripted consistency check found no broken links or anchors, no missing commands or npm scripts, and corrected the repository layout and a few forward-looking sentences. |
+| Known limitations | SECURITY.md §6 and DEPLOYMENT.md §8. Functional gaps left by design: staff cannot mark income as verified, the work queue shows references rather than applicant names, explanations exist only for the logistic-regression model (not gradient boosting), and there is no model drift monitoring. |

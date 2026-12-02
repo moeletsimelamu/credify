@@ -102,6 +102,7 @@ After `down -v`, the next `up` recreates the database (including the test databa
 | `429 Too many requests` | A rate limit (SECURITY.md §4). Wait for `Retry-After`; for automated test runs, raise `CREDIFY_RATE_LIMIT_LOGIN_PER_MINUTE`. |
 | Seed fails with `Permission denied: 'C:'` in Git Bash on Windows | Git Bash rewrites `/app/...` arguments. Prefix the command with `MSYS_NO_PATHCONV=1`, or use PowerShell. |
 | Payments fail after you exposed the app on another host name over plain HTTP | Ports bind to `127.0.0.1` by design. Browsers only give the payment screens' `crypto.randomUUID` (used for idempotency keys) to secure contexts: `localhost`, `127.0.0.1` or HTTPS. |
+| A second copy of Credify (another clone) took over the first one's containers or data | `docker-compose.yml` names the project `credify`. Give the second copy its own name with `docker compose -p <name> …` on every command, plus its own ports and `CREDIFY_SUBNET`. |
 | Docker becomes unresponsive while building | Builds need memory. Stop other stacks, or don't build while the test suites run. |
 
 ## 7. Development servers
