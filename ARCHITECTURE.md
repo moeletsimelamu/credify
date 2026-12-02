@@ -107,7 +107,7 @@ Permissions are checked **on the server** via a dependency, e.g. `Depends(requir
 | `application:request_info` | | ✅ | ✅ | |
 | `application:note` (internal review notes) | ✅ | ✅ | ✅ | |
 | `affordability:run` | | ✅ | ✅ | |
-| `risk:run` / `risk:annotate` | | | ✅ | |
+| `risk:run` | | | ✅ | |
 | `application:recommend` | | ✅ | | |
 | `application:decide` | ✅ | | ✅ | |
 | `loan:read_any` (any loan account; applicants read their own) | ✅ | ✅ | ✅ | |
@@ -269,14 +269,14 @@ What we take from the references, and what we avoid:
 
 ---
 
-## 10. Repository layout (proposed)
+## 10. Repository layout
 
 ```
 credify/
 ├── backend/
 │   ├── app/{core,modules/*,main.py}
 │   ├── migrations/            # Alembic
-│   ├── scripts/               # seed_demo_data.py, run_arrears_job.py
+│   ├── scripts/               # seed_demo_data.py, run_arrears_job.py, export_openapi.py
 │   ├── tests/{unit,integration}
 │   └── pyproject.toml
 ├── ml/
@@ -285,10 +285,11 @@ credify/
 │   ├── reports/               # generated evaluation reports (committed)
 │   └── artefacts/             # model binaries (git-ignored; reproducible from seed)
 ├── frontend/
-│   ├── src/{app,features,shared,api}
-│   ├── tests/                 # Vitest unit tests
-│   └── e2e/                   # Playwright
-├── docs/                      # ROADMAP.md, ML_STRATEGY.md, ADRs
+│   ├── src/{app,features,shared,api,test}   # Vitest tests sit next to the code (*.test.tsx)
+│   ├── e2e/                   # Playwright journeys
+│   └── Dockerfile, nginx.conf, security-headers.conf
+├── docker/postgres/init/      # creates the test database
+├── docs/                      # ROADMAP.md, ML_STRATEGY.md (decisions are recorded in §12–§20 below)
 ├── docker-compose.yml
 ├── .env.example
 ├── .github/workflows/ci.yml
@@ -428,7 +429,7 @@ Choices made while building applicants and applications, within the approved des
 | Workspace | Tabs Overview · Financial profile · Affordability · Credit risk · Decision · Loan & repayments · Audit, kept in the URL (`?tab=`), with a snapshot rail. The risk panel sits in a dashed "Experimental model output — advisory only" frame, separate from the human decision. Commands are offered from the API's `available_actions`, plus the backend's status rules for re-runs and assignment; the server still checks everything. |
 | Accessibility | Visible labels for every control; hints and errors linked with `aria-describedby` and announced; focus moves to the first invalid field and, after navigation, to the page heading; skip link; Radix dialogs and tabs for keyboard support; statuses always in words as well as colour; every chart has a text alternative (table or `aria-label`). ESLint runs `jsx-a11y` (strict) and component tests run axe-core. |
 | Data views | Every data view goes through `QueryView`: a labelled loading state, an empty state that says what to do next, and an error state with a retry. |
-| Docker | `web` service (nginx, about 84 MB) on `127.0.0.1:${WEB_HOST_PORT:-8090}`. Full security headers and rate limiting remain Phase 9 work. |
+| Docker | `web` service (nginx, about 84 MB) on `127.0.0.1:${WEB_HOST_PORT:-8090}`. Security headers and rate limiting followed in Phase 9 (§19). |
 
 ## 19. Phase 9 implementation decisions (2026-11-30)
 

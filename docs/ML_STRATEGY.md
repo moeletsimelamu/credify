@@ -61,7 +61,7 @@ Feature definitions live in **one module** (`backend/app/modules/credit_risk/fea
 - **Tuning:** stratified 5-fold CV on train; small, documented grids (no leakage from validation/test).
 - **Calibration:** reliability curve + Brier score; isotonic or sigmoid calibration on validation if needed, since a PD must be interpretable as a probability.
 
-**Serving choice (approved decision D4):** serve logistic regression unless gradient boosting is *materially* better (e.g. ROC-AUC +0.02 and better calibration), because LR gives exact, faithful per-prediction explanations. The decision and numbers will be recorded in the model card.
+**Serving choice (approved decision D4):** serve logistic regression unless gradient boosting is *materially* better (e.g. ROC-AUC +0.02 and better calibration), because LR gives exact, faithful per-prediction explanations. The decision and its numbers are recorded in [MODEL_CARD.md](../MODEL_CARD.md).
 
 ## 5. Evaluation
 
@@ -124,7 +124,7 @@ Using the audit-only synthetic attributes (never features):
 | Topic | Decision |
 |---|---|
 | Shared feature builder | `backend/app/modules/credit_risk/features.py` (`features-1.0.0`): 17 features, exactly the §3 list, each with a kind, documented range and missing-value meaning. `RiskInput` has no field for any protected or proxy attribute, so the builder cannot read one; a unit test pins this. Out-of-range or non-finite values are rejected. |
-| Packaging | The backend is now an installable package (`app`), and `ml/` is a separate uv project that depends on it, so the pipeline imports the same builder the API will use in Phase 7. |
+| Packaging | The backend is now an installable package (`app`), and `ml/` is a separate uv project that depends on it, so the pipeline imports the same builder the API uses (since Phase 7). |
 | Derived features | Every synthetic borrower goes through the production affordability calculator (`assess()`), priced as the demo `PERSONAL_UNSECURED` product, then the shared builder. Training and serving therefore share the formulas for DTI, repayment burden and residual income, not just the column names. `loan_to_income` = requested amount ÷ (12 × gross monthly income). |
 | Missing values | `revolving_utilisation` is missing when there is no revolving credit and `months_since_delinquency` when there has never been a delinquency. The linear pipeline imputes the median and adds missing-value indicators; gradient boosting handles missing values natively. |
 | Generator | `synthgen-1.0.0`, seed `20261118`, 50,000 rows, default rate 11.73 %. The intercept (−1.91) was calibrated once by bisection and is fixed in `credify_ml/dgp.py`, so the process does not depend on the sample. Sex and age band have no direct effect on the outcome; the injected effects are a 12 % lower income for the synthetic female group and an age-dependent income and employment mix. |
