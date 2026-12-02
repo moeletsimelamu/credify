@@ -41,6 +41,7 @@ from credify_ml.config import (
     SPLIT,
     TRAINER_VERSION,
 )
+from credify_ml.console import utf8_output
 from credify_ml.generate import content_hash
 from credify_ml.models import Candidate, candidates
 
@@ -313,6 +314,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     parser = argparse.ArgumentParser(description="Train and compare the Phase 6 models.")
     parser.add_argument("--data", type=Path, default=DATA_DIR)
     parser.add_argument("--out", type=Path, default=SUMMARY_DIR)

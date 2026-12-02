@@ -66,6 +66,7 @@ from credify_ml.config import (
     PRODUCT_TERMS,
     SCHEDULE_START,
 )
+from credify_ml.console import utf8_output
 
 SEXES = ("F", "M")
 AGE_BANDS = ("18-24", "25-34", "35-44", "45-54", "55-64", "65+")
@@ -367,6 +368,7 @@ def write(dataset: Dataset, out_dir: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     parser = argparse.ArgumentParser(description="Generate the synthetic credit dataset.")
     parser.add_argument("--rows", type=int, default=DEFAULT_ROWS)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)

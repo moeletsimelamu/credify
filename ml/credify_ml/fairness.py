@@ -34,6 +34,7 @@ from credify_ml.config import (
     MODEL_VERSION,
     REPORTS_DIR,
 )
+from credify_ml.console import utf8_output
 from credify_ml.evaluate import CHECK_TOLERANCE, _table, band_of, differences
 from credify_ml.train import load_dataset, split
 
@@ -355,6 +356,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     parser = argparse.ArgumentParser(description="Fairness evaluation of the packaged model.")
     parser.add_argument("--data", type=Path, default=DATA_DIR)
     parser.add_argument("--artefacts", type=Path, default=ARTEFACTS_DIR)

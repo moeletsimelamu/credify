@@ -28,6 +28,7 @@ from app.core.db import build_engine, build_session_factory
 from app.modules.credit_risk import registry
 
 from credify_ml.config import ARTEFACTS_DIR, MODEL_NAME, MODEL_VERSION
+from credify_ml.console import utf8_output
 
 DEFAULT_STORE = ARTEFACTS_DIR / "registry"
 
@@ -53,6 +54,7 @@ def stage(artefacts_dir: Path, store: Path) -> tuple[dict[str, Any], str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     parser = argparse.ArgumentParser(description="Register the evaluated model as a CANDIDATE.")
     parser.add_argument("--artefacts", type=Path, default=ARTEFACTS_DIR)
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)

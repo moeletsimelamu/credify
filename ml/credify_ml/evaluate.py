@@ -45,6 +45,7 @@ from credify_ml.config import (
     MODEL_VERSION,
     REPORTS_DIR,
 )
+from credify_ml.console import utf8_output
 from credify_ml.models import candidates
 from credify_ml.train import SUMMARY_DIR, SUMMARY_FILE, _metrics, load_dataset, split
 
@@ -599,6 +600,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     parser = argparse.ArgumentParser(description="Evaluate the chosen model and package it.")
     parser.add_argument("--data", type=Path, default=DATA_DIR)
     parser.add_argument("--artefacts", type=Path, default=ARTEFACTS_DIR)
