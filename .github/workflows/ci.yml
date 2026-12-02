@@ -33,8 +33,8 @@ jobs:
     env:
       CREDIFY_TEST_DATABASE_URL: postgresql+psycopg://credify:ci-only-throwaway-password@127.0.0.1:5432/credify_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install uv
@@ -59,8 +59,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -89,8 +89,8 @@ jobs:
       run:
         working-directory: ml
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install uv
@@ -115,7 +115,7 @@ jobs:
           uv run python -m credify_ml.evaluate > /dev/null
           uv run python -m credify_ml.fairness --check
       - name: Hand the evaluated model to the E2E job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: credify-pd-model
           path: ml/artefacts/credify-pd-1.0.0/
@@ -127,9 +127,9 @@ jobs:
     needs: ml
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Fetch the evaluated model
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: credify-pd-model
           path: ml/artefacts/credify-pd-1.0.0/
@@ -155,7 +155,7 @@ jobs:
           # The seed writes the file as the container's user with mode 600; keep the mode
           # but give it to this runner's user so the tests can read it.
           sudo chown "$(id -u):$(id -g)" .local/e2e-credentials.txt
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Register the model (it is activated by the Playwright global setup)
@@ -165,7 +165,7 @@ jobs:
           uv sync --frozen
           set -a && . ../.env && set +a
           uv run python -m credify_ml.register
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -186,7 +186,7 @@ jobs:
         run: docker compose logs --no-color --tail=200 api web
       - name: Keep the Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: |
@@ -198,8 +198,8 @@ jobs:
     name: Dependency audit (pip-audit, npm audit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install uv and pip-audit
@@ -212,7 +212,7 @@ jobs:
             echo "== $project"
             pip-audit --disable-pip --require-hashes -r "/tmp/requirements-$project.txt"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
       - name: Audit the web app's lock (high and critical fail the build)
@@ -223,7 +223,7 @@ jobs:
     name: Secrets scan (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Run gitleaks
