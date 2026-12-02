@@ -46,7 +46,6 @@ const PERMISSIONS: Record<Role, string[]> = {
     "application:decide",
     "affordability:run",
     "risk:run",
-    "risk:annotate",
     "loan:read_any",
     "analytics:portfolio",
     "analytics:model",

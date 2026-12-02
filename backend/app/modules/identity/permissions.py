@@ -26,7 +26,6 @@ class Permission(StrEnum):
     APPLICATION_DECIDE = "application:decide"
     AFFORDABILITY_RUN = "affordability:run"
     RISK_RUN = "risk:run"
-    RISK_ANNOTATE = "risk:annotate"
     LOAN_READ_ANY = "loan:read_any"
     LOAN_DISBURSE = "loan:disburse"
     REPAYMENT_RECORD = "repayment:record"
@@ -81,7 +80,6 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             P.APPLICATION_DECIDE,
             P.AFFORDABILITY_RUN,
             P.RISK_RUN,
-            P.RISK_ANNOTATE,
             P.LOAN_READ_ANY,
             P.ANALYTICS_PORTFOLIO,
             P.ANALYTICS_MODEL,
